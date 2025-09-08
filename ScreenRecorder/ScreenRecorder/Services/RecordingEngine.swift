@@ -324,11 +324,13 @@ class RecordingEngine: NSObject, ObservableObject, RecordingEngineProtocol {
     }
     
     private func setupAudioWriterInput(configuration: RecordingConfiguration) throws {
+        // Enhanced audio settings for better browser audio quality
         let audioSettings: [String: Any] = [
             AVFormatIDKey: kAudioFormatMPEG4AAC,
             AVSampleRateKey: 48000,
             AVNumberOfChannelsKey: 2,
-            AVEncoderBitRateKey: 128000
+            AVEncoderBitRateKey: 192000, // Higher bitrate for better quality
+            AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
         ]
         
         audioWriterInput = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)

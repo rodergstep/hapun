@@ -164,6 +164,46 @@ class MainViewModel: ObservableObject {
         )
     }
     
+    // MARK: - Browser Audio Methods
+    
+    func enableBrowserAudioCapture() {
+        do {
+            if let audioMgr = audioManager as? AudioManager {
+                try audioMgr.enableBrowserAudioCapture()
+                logger.logInfo("Browser audio capture enabled")
+            }
+        } catch {
+            let appError = AppError.from(error, context: .audio)
+            errorHandler.handleError(appError, context: .audio)
+        }
+    }
+    
+    func disableBrowserAudioCapture() {
+        if let audioMgr = audioManager as? AudioManager {
+            audioMgr.disableBrowserAudioCapture()
+            logger.logInfo("Browser audio capture disabled")
+        }
+    }
+    
+    func selectBrowserApp(_ app: BrowserApp) {
+        do {
+            if let audioMgr = audioManager as? AudioManager {
+                try audioMgr.selectBrowserApp(app)
+                logger.logInfo("Selected browser app: \(app.name)")
+            }
+        } catch {
+            let appError = AppError.from(error, context: .audio)
+            errorHandler.handleError(appError, context: .audio)
+        }
+    }
+    
+    func getAvailableBrowserApps() -> [BrowserApp] {
+        if let audioMgr = audioManager as? AudioManager {
+            return audioMgr.getAvailableBrowserApps()
+        }
+        return []
+    }
+    
     func updateVideoQuality(_ quality: VideoQuality) {
         let newVideoSettings = VideoSettings(
             resolution: recordingConfiguration.videoSettings.resolution,

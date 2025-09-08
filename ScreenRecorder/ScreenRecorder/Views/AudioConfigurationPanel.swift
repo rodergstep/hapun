@@ -6,6 +6,8 @@ struct AudioConfigurationPanel: View {
     
     @State private var systemAudioEnabled: Bool = true
     @State private var microphoneEnabled: Bool = false
+    @State private var browserAudioEnabled: Bool = false
+    @State private var selectedBrowserApp: BrowserApp?
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -14,16 +16,42 @@ struct AudioConfigurationPanel: View {
                 .foregroundColor(.primary)
             
             VStack(spacing: 12) {
+                // Browser Audio Toggle (Priority for tab recording)
+                AudioSourceToggle(
+                    title: "Browser Tab Audio",
+                    subtitle: "Capture audio from browser tabs (Google Meet, etc.)",
+                    isEnabled: $browserAudioEnabled,
+                    icon: "globe"
+                )
+                
+                // Browser App Selection
+                if browserAudioEnabled {
+                    VStack(spacing: 8) {
+                        AudioLevelMeter(
+                            title: "Browser Audio Level",
+                            level: audioManager.audioLevels.systemAudioLevel,
+                            color: .orange
+                        )
+                        
+                        BrowserAppSelector(
+                            audioManager: audioManager,
+                            selectedApp: $selectedBrowserApp
+                        )
+                    }
+                }
+                
+                Divider()
+                
                 // System Audio Toggle
                 AudioSourceToggle(
                     title: "System Audio",
-                    subtitle: "Capture audio from your computer",
+                    subtitle: "Capture all system audio",
                     isEnabled: $systemAudioEnabled,
                     icon: "speaker.wave.2"
                 )
                 
                 // System Audio Level Meter
-                if systemAudioEnabled {
+                if systemAudioEnabled && !browserAudioEnabled {
                     AudioLevelMeter(
                         title: "System Audio Level",
                         level: audioManager.audioLevels.systemAudioLevel,
@@ -62,6 +90,10 @@ struct AudioConfigurationPanel: View {
             // Initialize with current configuration
             systemAudioEnabled = viewModel.recordingConfiguration.audioSettings.includeSystemAudio
             microphoneEnabled = viewModel.recordingConfiguration.audioSettings.includeMicrophone
+            browserAudioEnabled = false // Default to browser audio for tab recording
+        }
+        .onChange(of: browserAudioEnabled) { _, newValue in
+            updateAudioSettings()
         }
         .onChange(of: systemAudioEnabled) { _, newValue in
             updateAudioSettings()
@@ -69,22 +101,37 @@ struct AudioConfigurationPanel: View {
         .onChange(of: microphoneEnabled) { _, newValue in
             updateAudioSettings()
         }
+        .onChange(of: selectedBrowserApp) { _, newApp in
+            if let app = newApp {
+                try? audioManager.selectBrowserApp(app)
+            }
+        }
     }
     
     private func updateAudioSettings() {
+        // Browser audio takes priority over system audio for better tab isolation
+        let useSystemAudio = browserAudioEnabled ? false : systemAudioEnabled
+        
         viewModel.updateAudioSettings(
-            systemAudio: systemAudioEnabled,
+            systemAudio: useSystemAudio,
             microphone: microphoneEnabled
         )
         
         // Update audio manager configuration
         do {
             try audioManager.configureAudioSources(
-                systemAudio: systemAudioEnabled,
+                systemAudio: useSystemAudio,
                 microphone: microphoneEnabled
             )
             
-            if systemAudioEnabled || microphoneEnabled {
+            // Configure browser audio capture
+            if browserAudioEnabled {
+                try audioManager.enableBrowserAudioCapture()
+            } else {
+                audioManager.disableBrowserAudioCapture()
+            }
+            
+            if browserAudioEnabled || useSystemAudio || microphoneEnabled {
                 audioManager.startMonitoring()
             } else {
                 audioManager.stopMonitoring()
@@ -175,6 +222,70 @@ struct AudioLevelMeter: View {
             return .orange
         } else {
             return color
+        }
+    }
+}
+
+struct BrowserAppSelector: View {
+    @ObservedObject var audioManager: AudioManager
+    @Binding var selectedApp: BrowserApp?
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Browser Application")
+                .font(.caption)
+                .foregroundColor(.secondary)
+            
+            let browserApps = audioManager.getAvailableBrowserApps()
+            
+            if browserApps.isEmpty {
+                HStack {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundColor(.orange)
+                    Text("No browser applications detected")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .padding(.vertical, 4)
+            } else {
+                Picker("Browser", selection: $selectedApp) {
+                    Text("Auto-detect").tag(nil as BrowserApp?)
+                    
+                    ForEach(browserApps) { app in
+                        HStack {
+                            Text(app.name)
+                            if app.isActive {
+                                Text("(Active)")
+                                    .foregroundColor(.green)
+                            }
+                        }
+                        .tag(app as BrowserApp?)
+                    }
+                }
+                .pickerStyle(MenuPickerStyle())
+            }
+            
+            // Browser audio tips
+            if !browserApps.isEmpty {
+                HStack {
+                    Image(systemName: "info.circle")
+                        .foregroundColor(.blue)
+                        .font(.caption)
+                    
+                    Text("Best for Google Meet, Zoom, and other web conferencing")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+                .padding(.top, 2)
+            }
+        }
+        .padding(.horizontal, 4)
+        .onAppear {
+            // Auto-select active browser if available
+            let browserApps = audioManager.getAvailableBrowserApps()
+            if let activeApp = browserApps.first(where: { $0.isActive }) {
+                selectedApp = activeApp
+            }
         }
     }
 }

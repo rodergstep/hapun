@@ -107,6 +107,7 @@
   - _Requirements: 5.3, 1.1, 1.2, 1.3_
 
 - [x] 12. Integrate all components and create main app flow
+
   - Wire together RecordingEngine, AudioManager, PermissionsManager, and UI components
   - Implement MainViewModel coordinating all services and managing app state
   - Add proper dependency injection and service lifecycle management
@@ -114,3 +115,15 @@
   - Implement proper cleanup and resource management for app termination
   - Write integration tests for complete recording workflows
   - _Requirements: All requirements integrated into complete application_
+
+- [x] 13. Implement browser tab audio capture for video conferencing
+  - Create BrowserAudioCapture service for isolating browser audio streams
+  - Add browser application detection and process monitoring
+  - Implement audio filtering optimized for voice frequencies (300Hz-3400Hz)
+  - Support multiple browsers: Chrome, Safari, Firefox, Edge
+  - Add browser-specific audio capture configurations
+  - Create BrowserAppSelector UI component for browser selection
+  - Update AudioConfigurationPanel with browser audio options
+  - Integrate browser audio capture with RecordingEngine
+  - Add usage guide for Google Meet, Zoom, and other web conferencing
+  - _Requirements: Enhanced audio capture for browser tab recording_
